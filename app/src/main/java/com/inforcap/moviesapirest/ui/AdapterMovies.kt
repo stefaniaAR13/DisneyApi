@@ -1,22 +1,18 @@
 package com.inforcap.moviesapirest.ui
 
-import android.content.ClipData.Item
 import android.content.Context
 import android.view.LayoutInflater
-import android.view.View
 import android.view.ViewGroup
 import androidx.appcompat.app.AlertDialog
 import androidx.core.text.HtmlCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
-import com.bumptech.glide.request.RequestOptions
 import com.inforcap.moviesapirest.R
-import com.inforcap.moviesapirest.core.Constants
 import com.inforcap.moviesapirest.databinding.ItemRvmovieBinding
 import com.inforcap.moviesapirest.models.MovieEntity
 
 class AdapterMovies(
-    val context: Context,
+    private val context: Context,
     var movieList: List<MovieEntity>
 ) : RecyclerView.Adapter<AdapterMovies.MoviesViewHolder>() {
 
@@ -33,39 +29,47 @@ class AdapterMovies(
         holder.onBind(movieList[position])
     }
 
-    inner class MoviesViewHolder(binding: ItemRvmovieBinding): RecyclerView.ViewHolder(binding.root) {
+    inner class MoviesViewHolder(private val binding: ItemRvmovieBinding) :
+        RecyclerView.ViewHolder(binding.root) {
+
         fun onBind(movie: MovieEntity) {
             binding.run {
+                // Imagen del personaje (Disney entrega la URL completa en posterPath)
                 Glide.with(context)
-                    .load("${Constants.API_URL_IMAGE}${movie.image}")
+                    .load(movie.posterPath)
                     .centerCrop()
-                    .apply(RequestOptions().override(Constants.IMAGE_WIDTH, Constants.IMAGE_HEIGHT))
                     .error(R.drawable.baseline_error_24)
-                    .into(binding.ivImage)
+                    .into(ivImage)
+
+                // Texto: nombre + primera(s) película(s)
+                val filmsText = movie.films?.joinToString(", ")
+                    ?: "Sin películas registradas"
 
                 tvInfo.text = HtmlCompat.fromHtml(
-                    "<b>Title: </b>" + movie.title +
-                    "<br><b>Popularity: </b>" + movie.popularity +
-                    "<br><b>Rating: </b>" + movie.rating,
+                    "<b>Nombre: </b>${movie.title}" +
+                            "<br><b>Películas: </b>$filmsText",
                     HtmlCompat.FROM_HTML_MODE_LEGACY
                 )
 
+                // Al hacer click, mostramos un diálogo con la lista de películas
                 cvMovie.setOnClickListener {
-                    showOverView(movie.title, movie.overview)
+                    showOverView(movie.title, movie.films)
                 }
             }
         }
 
-        private fun showOverView(title: String, overview: String) {
+        private fun showOverView(title: String, films: List<String>?) {
             val builder = AlertDialog.Builder(context)
             builder.setTitle(title)
-            builder.setMessage(overview)
+
+            val message = if (films.isNullOrEmpty()) {
+                "Este personaje no tiene películas registradas en la API."
+            } else {
+                films.joinToString("\n") { "• $it" }
+            }
+
+            builder.setMessage(message)
             builder.show()
         }
-
-
-
     }
-
-
 }

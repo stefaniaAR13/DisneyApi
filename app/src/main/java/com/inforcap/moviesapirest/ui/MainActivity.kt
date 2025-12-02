@@ -1,84 +1,52 @@
 package com.inforcap.moviesapirest.ui
 
 import android.os.Bundle
-import android.widget.Button
-import android.widget.TextView
-import androidx.activity.enableEdgeToEdge
+import android.view.View
+import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
-import androidx.lifecycle.ViewModelProvider
-import androidx.recyclerview.widget.GridLayoutManager
-import com.inforcap.moviesapirest.R
-import com.inforcap.moviesapirest.core.Constants
+import androidx.recyclerview.widget.LinearLayoutManager
 import com.inforcap.moviesapirest.databinding.ActivityMainBinding
+import com.inforcap.moviesapirest.models.MovieEntity
 import com.inforcap.moviesapirest.viewmodel.MoviesViewModel
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
-    private lateinit var viewModel: MoviesViewModel
-    private lateinit var adapterMovies: AdapterMovies
-    private lateinit var btnGetAll: Button
-    private lateinit var btnGetPopular: Button
-    private lateinit var btnGetTopRated: Button
-    private lateinit var btnGetUpComing: Button
-    private lateinit var tvCategory: TextView
+    private val viewModel: MoviesViewModel by viewModels()
+
+    private lateinit var adapter: AdapterMovies
+    private val movieList: MutableList<MovieEntity> = mutableListOf()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        btnGetAll = binding.btnGetAll
-        btnGetPopular = binding.btnGetPopular
-        btnGetTopRated = binding.btnGetTopRated
-        btnGetUpComing = binding.btnGetUpcoming
-        tvCategory = binding.tvCategory
-
-        viewModel = ViewModelProvider(this)[MoviesViewModel::class.java]
-
-        //Inicializamos viewModel
         initRecyclerView()
+        initObservers()
 
-        //Método por default
-        tvCategory.text = Constants.CATEGORY_ALLMOVIES
-        viewModel.getAllMovies()
+        // Texto de la “categoría”
+        binding.tvCategory.text = "Personajes Disney"
 
-        //Observer y eventos
-        viewModel.movieList.observe(this) {
-            adapterMovies.movieList = it
-            adapterMovies.notifyDataSetChanged()
-        }
-
-        btnGetAll.setOnClickListener {
-            tvCategory.text = Constants.CATEGORY_ALLMOVIES
-            viewModel.getAllMovies()
-        }
-
-        btnGetPopular.setOnClickListener {
-            tvCategory.text = Constants.CATEGORY_POPULARITY
-            viewModel.getPopular()
-        }
-
-        btnGetTopRated.setOnClickListener {
-            tvCategory.text = Constants.CATEGORY_TOPRATED
-            viewModel.getTopRated()
-        }
-
-        btnGetUpComing.setOnClickListener {
-            tvCategory.text = Constants.CATEGORY_UPCOMING
-            viewModel.getUpComing()
-        }
-
-
-
+        // Cargar personajes al iniciar
+        viewModel.getMovies()
     }
 
-    private fun initRecyclerView(){
-        val layoutManager = GridLayoutManager(this, 3)
-        binding.rvMovies.layoutManager = layoutManager
-        adapterMovies = AdapterMovies(this, arrayListOf())
-        binding.rvMovies.adapter = adapterMovies
+    private fun initRecyclerView() {
+        adapter = AdapterMovies(this, movieList)
+        binding.rvMovie.layoutManager = LinearLayoutManager(this)
+        binding.rvMovie.adapter = adapter
+    }
+
+    private fun initObservers() {
+        viewModel.movies.observe(this) { list ->
+            movieList.clear()
+            movieList.addAll(list)
+            adapter.notifyDataSetChanged()
+        }
+
+        viewModel.isLoading.observe(this) { loading ->
+            binding.pbLoading.visibility = if (loading) View.VISIBLE else View.GONE
+        }
     }
 }
